@@ -18,7 +18,7 @@ The report contains your enrolled hostname and the installed versions and activa
 
 Replace the key in the catalog under **Site versions → Manage site key** and connect again in WordPress. Use **Disconnect** in WordPress to remove the locally saved key. To invalidate it at the catalog, use **Revoke site key** there. If you clone a site for staging, enroll the clone with its own hostname and key.
 
-If you previously used `tadl-site-versions.php` as a must-use connector, connect this plugin with the same site key or a replacement. After it checks in successfully, remove the old PHP file from `wp-content/mu-plugins/`. The old `TADL_SITE_VERSIONS_HOST` and `TADL_SITE_VERSIONS_KEY` definitions can then be removed from `wp-config.php`.
+If the old `tadl-site-versions.php` connector is in `wp-content/mu-plugins/`, remove it after this plugin checks in successfully so the plugin can take over scheduled reporting.
 
 ## Updates
 

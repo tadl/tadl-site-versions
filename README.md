@@ -1,6 +1,6 @@
 # TADL Site Versions
 
-Report installed catalog plugin versions to TADL WordPress Tools. See [USAGE.md](USAGE.md) for enrollment and migration from the must-use connector.
+Report installed catalog plugin versions to TADL WordPress Tools. See the [Usage Guide](USAGE.md) for enrollment and check-ins.
 
 ## Development
 

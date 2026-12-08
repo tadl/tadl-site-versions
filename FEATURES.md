@@ -2,7 +2,7 @@ See which library websites need plugin updates from one catalog screen. Each enr
 
 ## Prioritize plugin updates
 
-Compare each installed version with the latest published release. Filter to recently reporting sites that need an update or migration.
+Compare each installed version with the latest published release. Filter to recently reporting sites that need an update.
 
 ## Know when a site last checked in
 
