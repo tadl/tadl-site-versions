@@ -1,6 +1,13 @@
-# TADL Site Versions features
+See which library websites need plugin updates from one catalog screen. Each enrolled site reports which TADL catalog plugins it has installed and whether they are active.
 
-- Enroll a managed website with a revocable site key from TADL WordPress Tools.
-- Report installed catalog plugin versions and active or inactive status daily and after WordPress plugin updates.
-- Check in on demand, replace a key, or disconnect from **Settings → TADL Site Versions**.
-- Receive connector updates through the WordPress update screen and enable automatic updates per site.
+## Prioritize plugin updates
+
+Compare each installed version with the latest published release. Filter to recently reporting sites that need an update or migration.
+
+## Know when a site last checked in
+
+Sites report daily and shortly after WordPress runs a plugin update. Send a check-in on demand to confirm a change. The catalog marks reports stale after 48 hours.
+
+## Manage each site separately
+
+Each site has its own revocable key, so a staging copy can report separately from the live website. On multisite, the report reflects the main site's plugins and network-wide activation.
