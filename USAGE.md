@@ -1,11 +1,11 @@
 # TADL Site Versions user guide
 
-TADL Site Versions lets library administrators see which installed catalog plugins are out of date.
+TADL Site Versions shows site administrators which installed catalog plugins are out of date.
 
 ## Install
 
-1. In [TADL WordPress Tools](https://wordpress.tools.tadl.org/admin/site-versions), open **Manage catalog → Site versions → Enroll a site**. Enter the hostname of your WordPress site, including `www` if present. Copy the generated key while it is visible.
-2. Download the TADL Site Versions ZIP. In WordPress, choose **Plugins → Add New Plugin → Upload Plugin**, select the ZIP, and choose **Install Now**. Select **Activate Plugin**.
+1. Request an enrollment key from the catalog administrator. Give them the hostname in your WordPress Site Address, including `www` if present.
+2. Download the ZIP from the TADL Site Versions catalog page. In WordPress, choose **Plugins → Add New Plugin → Upload Plugin**, select the ZIP, and choose **Install Now**. Select **Activate Plugin**. [TADL Site Versions downloads](https://wordpress.tools.tadl.org/plugins/tadl-site-versions)
 3. Open **Settings → TADL Site Versions**, confirm that the displayed hostname matches the catalog enrollment, and connect with the key. A successful connection sends the first check-in. On multisite, use the main site’s dashboard.
 
 ## Check the connection
@@ -16,7 +16,7 @@ The report contains your enrolled hostname and the installed versions and activa
 
 ## Replace a key or disconnect
 
-Replace the key in the catalog under **Site versions → Manage site key** and connect again in WordPress. Use **Disconnect** in WordPress to remove the locally saved key. To invalidate it at the catalog, use **Revoke site key** there. If you clone a site for staging, enroll the clone with its own hostname and key.
+Request a replacement key from the catalog administrator, then connect again in WordPress. Use **Disconnect** to remove the key saved on the site. To invalidate it, ask the catalog administrator to revoke it. If you clone a site for staging, enroll the clone with its own hostname and key.
 
 If the old `tadl-site-versions.php` connector is in `wp-content/mu-plugins/`, remove it after this plugin checks in successfully so the plugin can take over scheduled reporting.
 

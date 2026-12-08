@@ -1,4 +1,4 @@
-See which library websites need plugin updates from one catalog screen. Each enrolled site reports which TADL catalog plugins it has installed and whether they are active.
+See which WordPress sites need plugin updates from one catalog screen. Each enrolled site reports which TADL catalog plugins it has installed and whether they are active.
 
 ## Prioritize plugin updates
 
