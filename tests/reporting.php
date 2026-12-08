@@ -151,7 +151,7 @@ function last_payload(): array {
 	return json_decode( $request[1]['body'], true, 8, JSON_THROW_ON_ERROR );
 }
 
-require dirname( __DIR__ ) . '/wp-site-versions.php';
+require dirname( __DIR__ ) . '/tadl-site-versions.php';
 require __DIR__ . '/fixtures/legacy-connector.php';
 
 run_hook( 'init' );
@@ -260,7 +260,7 @@ check( $requests === count( $wp->requests ), 'An oversized inventory must not se
 run_hook( 'upgrader_process_complete', null, array( 'type' => 'plugin' ) );
 check( 2 === count( $wp->events ), 'Expect recurring and one-off events before deactivation.' );
 $wp->main_site = false;
-run_hook( 'deactivate_wp-site-versions.php', true );
+run_hook( 'deactivate_tadl-site-versions.php', true );
 check( array() === $wp->events && $candidate === get_enrollment() && ! $wp->main_site, 'Network deactivation clears events, preserves the enrollment, and restores the current site.' );
 $wp->main_site = true;
 run_hook( 'init' );
@@ -270,7 +270,7 @@ check( save_enrollment( $candidate ), 'Re-enrollment should succeed after discon
 check( wp_next_scheduled( DAILY_HOOK ) >= time() + DAY_IN_SECONDS - 1, 'New enrollment already checked in and recurs tomorrow.' );
 
 $wp->main_site = false;
-define( 'WP_UNINSTALL_PLUGIN', 'wp-site-versions/wp-site-versions.php' );
+define( 'WP_UNINSTALL_PLUGIN', 'tadl-site-versions/tadl-site-versions.php' );
 require dirname( __DIR__ ) . '/uninstall.php';
 check( array() === $wp->events && array() === get_enrollment() && ! $wp->main_site, 'Uninstall clears the enrollment and events from the main site.' );
 

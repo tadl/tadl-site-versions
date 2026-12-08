@@ -1,10 +1,10 @@
-# WP Site Versions
+# TADL Site Versions
 
 Report installed catalog plugin versions to TADL WordPress Tools. See [USAGE.md](USAGE.md) for enrollment and migration from the must-use connector.
 
 ## Development
 
-Edit the plugin in this repository. Keep the filenames in `tadl-wordpress.json` in sync with the runtime files. The catalog uses the file list to build an installable ZIP with the directory name `wp-site-versions/`.
+Edit the plugin in this repository. Keep the filenames in `tadl-wordpress.json` in sync with the runtime files. The catalog uses the file list to build an installable ZIP with the directory name `tadl-site-versions/`.
 
 Run `php tests/reporting.php` and `php tests/settings.php`, and lint the PHP sources. On the local WordPress fixture, install the packaged ZIP and exercise enrollment, an immediate check-in, and disconnect with synthetic credentials. The catalog accepts check-ins at `/site-versions/v1/check-ins`.
 

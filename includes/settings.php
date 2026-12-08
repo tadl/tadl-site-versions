@@ -24,8 +24,8 @@ add_action(
 	static function (): void {
 		if ( ! is_multisite() || is_main_site() ) {
 			add_options_page(
-				__( 'Site Versions', 'wp-site-versions' ),
-				__( 'Site Versions', 'wp-site-versions' ),
+				__( 'TADL Site Versions', 'wp-site-versions' ),
+				__( 'TADL Site Versions', 'wp-site-versions' ),
 				settings_capability(),
 				SETTINGS_PAGE,
 				__NAMESPACE__ . '\\render_settings'
@@ -46,10 +46,10 @@ function finish_enrollment_action( string $status ): void {
 
 function handle_enrollment_action(): void {
 	if ( ! can_manage_enrollment() ) {
-		wp_die( esc_html__( 'You do not have permission to manage Site Versions.', 'wp-site-versions' ), '', array( 'response' => 403 ) );
+		wp_die( esc_html__( 'You do not have permission to manage TADL Site Versions.', 'wp-site-versions' ), '', array( 'response' => 403 ) );
 	}
 	if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-		wp_die( esc_html__( 'Submit the Site Versions settings form to manage enrollment.', 'wp-site-versions' ), '', array( 'response' => 405 ) );
+		wp_die( esc_html__( 'Submit the TADL Site Versions settings form to manage enrollment.', 'wp-site-versions' ), '', array( 'response' => 405 ) );
 	}
 
 	$operation = is_string( $_POST['operation'] ?? null ) ? $_POST['operation'] : '';
@@ -78,7 +78,7 @@ function handle_enrollment_action(): void {
 			finish_enrollment_action( clear_enrollment() ? 'disconnected' : 'disconnect_failed' );
 			break;
 		default:
-			wp_die( esc_html__( 'Unknown Site Versions action.', 'wp-site-versions' ), '', array( 'response' => 400 ) );
+			wp_die( esc_html__( 'Unknown TADL Site Versions action.', 'wp-site-versions' ), '', array( 'response' => 400 ) );
 	}
 }
 
@@ -111,7 +111,7 @@ function render_enrollment_notice(): void {
 
 function render_settings(): void {
 	if ( ! can_manage_enrollment() ) {
-		wp_die( esc_html__( 'You do not have permission to manage Site Versions.', 'wp-site-versions' ), '', array( 'response' => 403 ) );
+		wp_die( esc_html__( 'You do not have permission to manage TADL Site Versions.', 'wp-site-versions' ), '', array( 'response' => 403 ) );
 	}
 
 	$host       = site_hostname();
@@ -119,7 +119,7 @@ function render_settings(): void {
 	$catalog    = 'https://wordpress.tools.tadl.org/admin/site-versions';
 	?>
 	<div class="wrap">
-		<h1><?php esc_html_e( 'Site Versions', 'wp-site-versions' ); ?></h1>
+		<h1><?php esc_html_e( 'TADL Site Versions', 'wp-site-versions' ); ?></h1>
 		<?php render_enrollment_notice(); ?>
 		<p>
 			<strong><?php esc_html_e( 'WordPress hostname', 'wp-site-versions' ); ?></strong>

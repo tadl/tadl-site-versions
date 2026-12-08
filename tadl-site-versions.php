@@ -1,15 +1,15 @@
 <?php
 /**
- * Plugin Name:       WP Site Versions
+ * Plugin Name:       TADL Site Versions
  * Description:       Report installed catalog plugin versions to TADL WordPress Tools.
- * Version:           0.1.1
+ * Version:           0.1.2
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Traverse Area District Library
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       wp-site-versions
- * Update URI:        https://wordpress.tools.tadl.org/plugins/wp-site-versions
+ * Update URI:        https://wordpress.tools.tadl.org/plugins/tadl-site-versions
  */
 
 namespace TADL\SiteVersions\Plugin;

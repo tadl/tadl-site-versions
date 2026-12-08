@@ -1,5 +1,5 @@
 {
   "kind": "plugin",
-  "slug": "wp-site-versions",
-  "package_paths": ["wp-site-versions.php", "includes/", "uninstall.php", "readme.txt"]
+  "slug": "tadl-site-versions",
+  "package_paths": ["tadl-site-versions.php", "includes/", "uninstall.php", "readme.txt"]
 }
