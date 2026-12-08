@@ -4,7 +4,7 @@ namespace TADL\SiteVersions\Plugin;
 
 defined( 'ABSPATH' ) || exit;
 
-const SETTINGS_PAGE = 'wp-site-versions';
+const SETTINGS_PAGE = 'tadl-site-versions';
 const ENROLLMENT_ACTION = 'wp_site_versions_manage_enrollment';
 
 function settings_capability(): string {
@@ -19,6 +19,22 @@ function settings_url(): string {
 	return admin_url( 'options-general.php?page=' . SETTINGS_PAGE );
 }
 
+function redirect_legacy_settings(): void {
+	global $pagenow;
+
+	if ( 'options-general.php' !== $pagenow || 'wp-site-versions' !== ( $_GET['page'] ?? '' )
+		|| ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', array( 'GET', 'HEAD' ), true ) ) {
+		return;
+	}
+	if ( ! can_manage_enrollment() ) {
+		wp_die( esc_html__( 'You do not have permission to manage TADL Site Versions.', 'wp-site-versions' ), '', array( 'response' => 403 ) );
+	}
+
+	wp_safe_redirect( settings_url(), 302 );
+	exit;
+}
+
+add_action( 'admin_menu', __NAMESPACE__ . '\\redirect_legacy_settings' );
 add_action(
 	'admin_menu',
 	static function (): void {

@@ -60,6 +60,7 @@ namespace TADL\SiteVersions\Plugin {
 namespace {
 	use function TADL\SiteVersions\Plugin\handle_enrollment_action;
 	use function TADL\SiteVersions\Plugin\notice_key;
+	use function TADL\SiteVersions\Plugin\redirect_legacy_settings;
 	use function TADL\SiteVersions\Plugin\render_settings;
 	use function TADL\SiteVersions\Plugin\settings_url;
 
@@ -88,6 +89,21 @@ namespace {
 		throw new RuntimeException( 'Settings action did not complete.' );
 	}
 
+	function legacy_settings_test( string $screen, string $method ): ?int {
+		$GLOBALS['pagenow'] = $screen;
+		$_SERVER['REQUEST_METHOD'] = $method;
+		$_GET = array( 'page' => 'wp-site-versions', 'redirect_to' => 'https://different.example.org/' );
+		try {
+			redirect_legacy_settings();
+		} catch ( Fixture_Redirect $redirect ) {
+			expect_test( $redirect->getMessage() === settings_url(), 'Legacy settings redirect to the canonical URL.' );
+			return $redirect->getCode();
+		} catch ( Fixture_Denied $denied ) {
+			return $denied->getCode();
+		}
+		return null;
+	}
+
 	$GLOBALS['fixture_multisite'] = false;
 	$GLOBALS['fixture_main_site'] = true;
 	$GLOBALS['fixture_legacy'] = false;
@@ -97,11 +113,17 @@ namespace {
 	$GLOBALS['fixture_check_ins'] = 0;
 	$GLOBALS['fixture_accepts_check_in'] = true;
 
+	expect_test( 'https://library.example.org/wp-admin/options-general.php?page=tadl-site-versions' === settings_url(), 'Uses the canonical settings slug.' );
+	expect_test( 302 === legacy_settings_test( 'options-general.php', 'GET' ), 'Redirects the old settings bookmark.' );
+	expect_test( null === legacy_settings_test( 'index.php', 'GET' ), 'Leaves unrelated admin screens alone.' );
+	expect_test( null === legacy_settings_test( 'options-general.php', 'POST' ), 'Does not redirect a POST.' );
+
 	$key = 'wpsv_' . str_repeat( 'a', 43 );
 	expect_test( '405' === submit_test( 'save', $key, true, 'GET' ), 'Requires POST.' );
 	expect_test( '403' === submit_test( 'save', $key, false ), 'Rejects a missing nonce.' );
 	$GLOBALS['fixture_capability'] = 'read';
 	expect_test( '403' === submit_test( 'save', $key ), 'Rejects non-admin users.' );
+	expect_test( 403 === legacy_settings_test( 'options-general.php', 'GET' ), 'Legacy settings deny non-admin users.' );
 	$GLOBALS['fixture_capability'] = 'manage_options';
 	expect_test( 'invalid_key' === submit_test( 'save', 'invalid' ), 'Rejects malformed credentials.' );
 	expect_test( 0 === $GLOBALS['fixture_check_ins'], 'Denials never make network requests.' );
@@ -133,6 +155,7 @@ namespace {
 	$GLOBALS['fixture_capability'] = 'manage_network_options';
 	$GLOBALS['fixture_main_site'] = false;
 	expect_test( '403' === submit_test( 'save', $key ), 'Multisite enrollment is limited to the main site.' );
+	expect_test( 403 === legacy_settings_test( 'options-general.php', 'GET' ), 'Legacy settings are limited to the main site.' );
 	$GLOBALS['fixture_main_site'] = true;
 	expect_test( 'saved' === submit_test( 'save', $key ), 'Network admins can enroll the main site.' );
 
