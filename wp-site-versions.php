@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WP Site Versions
  * Description:       Report installed catalog plugin versions to TADL WordPress Tools.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Traverse Area District Library

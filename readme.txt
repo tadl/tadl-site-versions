@@ -1,8 +1,8 @@
 === WP Site Versions ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Tested up to: 7.1.5
-Stable tag: 0.1.0
+Tested up to: 7.2
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,6 +13,9 @@ Report installed catalog plugin versions to TADL WordPress Tools.
 For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/wp-site-versions.
 
 == Changelog ==
+
+= 0.1.1 =
+* Verified compatibility with WordPress 7.2.
 
 = 0.1.0 =
 * Enroll in the catalog from Settings and report installed TADL catalog plugin versions daily and after updates.
