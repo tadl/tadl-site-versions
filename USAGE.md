@@ -1,12 +1,21 @@
 # TADL Site Versions user guide
 
-TADL Site Versions shows site administrators which installed catalog plugins are out of date.
+TADL Site Versions adds the published TADL plugin catalog to WordPress and reports installed catalog plugin versions for enrolled sites.
 
 ## Install
 
+Download the ZIP from the TADL Site Versions catalog page. In WordPress, choose **Plugins → Add New Plugin → Upload Plugin**, select the ZIP, and choose **Install Now**. Select **Activate Plugin**. On multisite, network-activate the plugin to use the TADL tab in **Network Admin**. [TADL Site Versions downloads](https://wordpress.tools.tadl.org/plugins/tadl-site-versions)
+
+## Browse and install TADL plugins
+
+Open **Plugins → Add New Plugin → TADL** to browse or search the latest published TADL plugins. Choose **Install Now** on a plugin card. Use the standard tabs for the WordPress.org directory. The TADL tab is available as soon as Site Versions is active, before you connect reporting.
+
+If you previously installed the legacy catalog MU plugin, remove `wp-content/mu-plugins/tadl-plugin-catalog.php` to restore the standard installer tabs.
+
+## Connect version reporting
+
 1. Request an enrollment key from the catalog administrator. Give them the hostname in your WordPress Site Address, including `www` if present.
-2. Download the ZIP from the TADL Site Versions catalog page. In WordPress, choose **Plugins → Add New Plugin → Upload Plugin**, select the ZIP, and choose **Install Now**. Select **Activate Plugin**. [TADL Site Versions downloads](https://wordpress.tools.tadl.org/plugins/tadl-site-versions)
-3. Open **Settings → TADL Site Versions**, confirm that the displayed hostname matches the catalog enrollment, and connect with the key. A successful connection sends the first check-in. On multisite, use the main site’s dashboard.
+2. Open **Settings → TADL Site Versions**, confirm that the displayed hostname matches the catalog enrollment, and connect with the key. A successful connection sends the first check-in. On multisite, use the main site’s dashboard.
 
 ## Check the connection
 

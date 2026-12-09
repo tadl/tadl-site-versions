@@ -1,5 +1,9 @@
 See which WordPress sites need plugin updates from one catalog screen. Each enrolled site reports which TADL catalog plugins it has installed and whether they are active.
 
+## Find TADL plugins in WordPress
+
+Browse, search, and install published releases from the **TADL** tab under **Plugins → Add New Plugin**. The standard WordPress.org directory is available from its usual tabs.
+
 ## Prioritize plugin updates
 
 Compare each installed version with the latest published release. Filter to recently reporting sites that need an update.
