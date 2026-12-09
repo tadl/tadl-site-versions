@@ -7,7 +7,18 @@ namespace {
 	final class Fixture_Redirect extends RuntimeException {}
 	final class Fixture_Denied extends RuntimeException {}
 
-	function add_action( ...$args ): void {}
+	function add_action( $hook, $callback, $priority = 10 ): void {
+		if ( is_string( $callback ) ) {
+			$GLOBALS['fixture_hooks'][ $hook ][ $callback ] = $priority;
+		}
+	}
+	function has_action( string $hook, string $callback ) { return $GLOBALS['fixture_hooks'][ $hook ][ $callback ] ?? false; }
+	function remove_action( string $hook, string $callback, int $priority = 10 ): void {
+		if ( $priority === has_action( $hook, $callback ) ) {
+			unset( $GLOBALS['fixture_hooks'][ $hook ][ $callback ] );
+		}
+	}
+	function wp_get_schedule( string $hook ) { return $GLOBALS['fixture_cron'][ $hook ] ?? false; }
 	function __( string $text, string $domain ): string { return $text; }
 	function esc_html( string $text ): string { return htmlspecialchars( $text, ENT_QUOTES ); }
 	function esc_attr( string $text ): string { return esc_html( $text ); }
@@ -17,6 +28,7 @@ namespace {
 	function wp_unslash( string $text ): string { return stripslashes( $text ); }
 	function is_multisite(): bool { return $GLOBALS['fixture_multisite']; }
 	function is_main_site(): bool { return $GLOBALS['fixture_main_site']; }
+	function is_blog_admin(): bool { return $GLOBALS['fixture_blog_admin']; }
 	function current_user_can( string $capability ): bool { return $capability === $GLOBALS['fixture_capability']; }
 	function admin_url( string $path ): string { return 'https://library.example.org/wp-admin/' . $path; }
 	function get_current_user_id(): int { return 1; }
@@ -58,6 +70,7 @@ namespace TADL\SiteVersions\Plugin {
 }
 
 namespace {
+	use function TADL\SiteVersions\Plugin\defer_dashboard_update_checks;
 	use function TADL\SiteVersions\Plugin\handle_enrollment_action;
 	use function TADL\SiteVersions\Plugin\notice_key;
 	use function TADL\SiteVersions\Plugin\redirect_legacy_settings;
@@ -65,6 +78,7 @@ namespace {
 	use function TADL\SiteVersions\Plugin\settings_url;
 
 	require dirname( __DIR__ ) . '/includes/settings.php';
+	require dirname( __DIR__ ) . '/includes/dashboard-updates.php';
 
 	function expect_test( bool $test, string $description ): void {
 		if ( ! $test ) {
@@ -158,6 +172,35 @@ namespace {
 	expect_test( 403 === legacy_settings_test( 'options-general.php', 'GET' ), 'Legacy settings are limited to the main site.' );
 	$GLOBALS['fixture_main_site'] = true;
 	expect_test( 'saved' === submit_test( 'save', $key ), 'Network admins can enroll the main site.' );
+
+	// A dashboard can use cached update notices if the native recurring jobs can run.
+	$GLOBALS['fixture_blog_admin'] = true;
+	$GLOBALS['fixture_cron'] = array( 'wp_update_plugins' => 'twicedaily', 'wp_update_themes' => 'twicedaily' );
+	$GLOBALS['pagenow'] = 'index.php';
+	$GLOBALS['plugin_page'] = 'tadl-site-stats';
+	add_action( 'init', 'wp_cron' );
+	add_action( 'wp_update_plugins', 'wp_update_plugins' );
+	add_action( 'wp_update_themes', 'wp_update_themes' );
+	add_action( 'admin_init', '_maybe_update_plugins' );
+	add_action( 'admin_init', '_maybe_update_themes' );
+	add_action( 'admin_init', '_maybe_update_core' );
+	expect_test( 0 === has_action( 'admin_init', 'TADL\\SiteVersions\\Plugin\\defer_dashboard_update_checks' ), 'Defers checks before the native callbacks run.' );
+	defer_dashboard_update_checks();
+	expect_test( 10 === has_action( 'admin_init', '_maybe_update_plugins' ), 'Leaves dashboard subpages alone.' );
+	unset( $GLOBALS['plugin_page'] );
+	$GLOBALS['fixture_blog_admin'] = false;
+	defer_dashboard_update_checks();
+	expect_test( 10 === has_action( 'admin_init', '_maybe_update_plugins' ), 'Leaves other dashboards alone.' );
+	$GLOBALS['fixture_blog_admin'] = true;
+	$GLOBALS['pagenow'] = 'update-core.php';
+	defer_dashboard_update_checks();
+	expect_test( 10 === has_action( 'admin_init', '_maybe_update_plugins' ), 'Preserves explicit update checks.' );
+	$GLOBALS['pagenow'] = 'index.php';
+	$GLOBALS['fixture_cron']['wp_update_themes'] = false;
+	defer_dashboard_update_checks();
+	expect_test( false === has_action( 'admin_init', '_maybe_update_plugins' ), 'Defers the plugin check to its native recurring event.' );
+	expect_test( 10 === has_action( 'admin_init', '_maybe_update_themes' ), 'Retains the theme check without a recurring event.' );
+	expect_test( 10 === has_action( 'admin_init', '_maybe_update_core' ), 'Preserves WordPress core version checks.' );
 
 	echo "Site Versions settings checks passed.\n";
 }

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TADL Site Versions
  * Description:       Report installed catalog plugin versions to TADL WordPress Tools.
- * Version:           0.1.3
+ * Version:           0.1.4
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Traverse Area District Library
@@ -27,5 +27,6 @@ add_action( 'upgrader_process_complete', __NAMESPACE__ . '\\schedule_post_upgrad
 register_deactivation_hook( __FILE__, __NAMESPACE__ . '\\deactivate' );
 
 if ( is_admin() ) {
+	require_once __DIR__ . '/includes/dashboard-updates.php';
 	require_once __DIR__ . '/includes/settings.php';
 }

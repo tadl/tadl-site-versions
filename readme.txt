@@ -2,7 +2,7 @@
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.1.3
+Stable tag: 0.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,6 +13,9 @@ Report installed catalog plugin versions to TADL WordPress Tools.
 For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/tadl-site-versions.
 
 == Changelog ==
+
+= 0.1.4 =
+* Keep plugin and theme update checks from delaying Dashboard Home when ordinary WordPress Cron checks are scheduled.
 
 = 0.1.3 =
 * Use the tadl-site-versions settings URL in WordPress and redirect old bookmarks.
