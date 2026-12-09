@@ -18,7 +18,10 @@ function defer_dashboard_update_checks(): void {
 	// refresh them without making Dashboard Home wait on individual manifests.
 	foreach ( array( 'plugins', 'themes' ) as $type ) {
 		$hook = 'wp_update_' . $type;
-		if ( false !== has_action( $hook, $hook ) && 'twicedaily' === wp_get_schedule( $hook ) ) {
+		$event = wp_get_scheduled_event( $hook );
+		// Fall back to the admin check if cron is more than a full cycle overdue.
+		if ( false !== has_action( $hook, $hook ) && $event && 'twicedaily' === $event->schedule &&
+			$event->timestamp >= time() - 12 * HOUR_IN_SECONDS ) {
 			remove_action( 'admin_init', '_maybe_update_' . $type );
 		}
 	}

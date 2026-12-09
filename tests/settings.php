@@ -2,6 +2,7 @@
 
 namespace {
 	define( 'ABSPATH', __DIR__ );
+	define( 'HOUR_IN_SECONDS', 3600 );
 	define( 'MINUTE_IN_SECONDS', 60 );
 
 	final class Fixture_Redirect extends RuntimeException {}
@@ -18,7 +19,7 @@ namespace {
 			unset( $GLOBALS['fixture_hooks'][ $hook ][ $callback ] );
 		}
 	}
-	function wp_get_schedule( string $hook ) { return $GLOBALS['fixture_cron'][ $hook ] ?? false; }
+	function wp_get_scheduled_event( string $hook ) { return $GLOBALS['fixture_cron'][ $hook ] ?? false; }
 	function __( string $text, string $domain ): string { return $text; }
 	function esc_html( string $text ): string { return htmlspecialchars( $text, ENT_QUOTES ); }
 	function esc_attr( string $text ): string { return esc_html( $text ); }
@@ -175,7 +176,8 @@ namespace {
 
 	// A dashboard can use cached update notices if the native recurring jobs can run.
 	$GLOBALS['fixture_blog_admin'] = true;
-	$GLOBALS['fixture_cron'] = array( 'wp_update_plugins' => 'twicedaily', 'wp_update_themes' => 'twicedaily' );
+	$recurring_event = (object) array( 'schedule' => 'twicedaily', 'timestamp' => time() );
+	$GLOBALS['fixture_cron'] = array( 'wp_update_plugins' => $recurring_event, 'wp_update_themes' => clone $recurring_event );
 	$GLOBALS['pagenow'] = 'index.php';
 	$GLOBALS['plugin_page'] = 'tadl-site-stats';
 	add_action( 'init', 'wp_cron' );
@@ -196,6 +198,9 @@ namespace {
 	defer_dashboard_update_checks();
 	expect_test( 10 === has_action( 'admin_init', '_maybe_update_plugins' ), 'Preserves explicit update checks.' );
 	$GLOBALS['pagenow'] = 'index.php';
+	$GLOBALS['fixture_cron']['wp_update_themes']->timestamp -= 13 * HOUR_IN_SECONDS;
+	defer_dashboard_update_checks();
+	expect_test( 10 === has_action( 'admin_init', '_maybe_update_themes' ), 'Retains the theme check when its recurring event is more than a cycle overdue.' );
 	$GLOBALS['fixture_cron']['wp_update_themes'] = false;
 	defer_dashboard_update_checks();
 	expect_test( false === has_action( 'admin_init', '_maybe_update_plugins' ), 'Defers the plugin check to its native recurring event.' );
