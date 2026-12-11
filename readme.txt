@@ -17,6 +17,7 @@ For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/tadl-
 = 0.2.1 =
 * Queue one delayed check-in after managed plugin activation, deactivation or deletion.
 * Show the last successful report, check-in problems and duplicate plugin copies in Settings.
+* Share catalog update checks and verify downloaded ZIPs against the published SHA-256 checksum.
 
 = 0.2.0 =
 * Add a TADL tab to the WordPress plugin installer for browsing, searching, and installing published catalog releases alongside the WordPress.org directory.
