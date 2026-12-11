@@ -1,9 +1,11 @@
 <?php
 
 use const TADL\SiteVersions\Plugin\CHECK_IN_HOOK;
+use const TADL\SiteVersions\Plugin\CHECK_IN_STATUS;
 use const TADL\SiteVersions\Plugin\DAILY_HOOK;
 use const TADL\SiteVersions\Plugin\ENROLLMENT_OPTION;
 use function TADL\SiteVersions\Plugin\check_in;
+use function TADL\SiteVersions\Plugin\check_in_status;
 use function TADL\SiteVersions\Plugin\clear_enrollment;
 use function TADL\SiteVersions\Plugin\get_enrollment;
 use function TADL\SiteVersions\Plugin\save_enrollment;
@@ -209,6 +211,19 @@ check(
 
 run_hook( 'upgrader_process_complete', null, array( 'type' => 'theme', 'action' => 'update' ) );
 check( 1 === count( $wp->events ), 'Theme upgrades should not schedule a plugin check-in.' );
+run_hook( 'activated_plugin', 'foreign/main.php' );
+run_hook( 'delete_plugin', 'example-one/main.php' );
+run_hook( 'deleted_plugin', 'example-one/main.php', false );
+check( 1 === count( $wp->events ), 'Ignore foreign plugin changes and failed deletions.' );
+foreach ( array( 'activated_plugin', 'deactivated_plugin' ) as $change ) {
+	run_hook( $change, 'example-one/main.php' );
+	check( 2 === count( $wp->events ), 'Managed activation changes queue a report.' );
+	wp_unschedule_hook( CHECK_IN_HOOK );
+}
+run_hook( 'delete_plugin', 'example-three/main.php' );
+run_hook( 'deleted_plugin', 'example-three/main.php', true );
+check( 2 === count( $wp->events ), 'Managed deletion queues a report.' );
+run_hook( 'deactivated_plugin', 'example-two/main.php' );
 run_hook( 'upgrader_process_complete', null, array( 'type' => 'plugin', 'action' => 'update' ) );
 run_hook( 'upgrader_process_complete', null, array( 'type' => 'plugin', 'action' => 'install' ) );
 check( 2 === count( $wp->events ) && 1 === count( $wp->requests ), 'Plugin upgrades should queue one deferred check-in.' );
@@ -219,6 +234,9 @@ run_single_check_in( 0 );
 check( '1.11.0' === last_payload()['plugins'][0]['version'], 'Re-read the version on disk after the update.' );
 $wp->plugins['example-one/main.php']['Version'] = '1.9.0';
 check( true === check_in() && '1.9.0' === last_payload()['plugins'][0]['version'], 'Check-now reports the installed version after a rollback.' );
+$status = check_in_status();
+check( $status['success'] > 0 && '' === $status['failure'] && array( 'wp-example-one' ) === $status['duplicates'], 'Report the duplicate slug alongside a successful check-in.' );
+check( false === $wp->autoload[ CHECK_IN_STATUS ] && false === strpos( json_encode( $status ), 'main.php' ), 'Keep paths and local status out of autoload.' );
 
 $wp->home = 'https://staging.example.org/';
 check( 'tadl_site_versions_not_enrolled' === check_in()->get_error_code(), 'A different WordPress address must prevent enrollment.' );
@@ -241,14 +259,17 @@ check( wp_next_scheduled( CHECK_IN_HOOK, array( 2 ) ) >= time() + ( 30 * MINUTE_
 $wp->response = 503;
 run_single_check_in( 2 );
 check( 1 === count( $wp->events ), 'Retries should stop after two attempts and leave the daily event in place.' );
+check( $status['success'] === check_in_status()['success'] && 'retries_exhausted' === check_in_status()['failure'], 'Record exhausted retries without losing the last success.' );
 $wp->response = 401;
 run_hook( DAILY_HOOK );
 check( 1 === count( $wp->events ), 'Invalid credentials should wait for the next daily check-in.' );
 check( 'tadl_site_versions_rejected' === check_in()->get_error_code(), 'Check-now should explain a rejected check-in.' );
+check( 'tadl_site_versions_rejected' === check_in_status()['failure'], 'Report rejected enrollment without saving a raw response.' );
 
 $wp->response = 204;
 $wp->plugins = array();
 check( true === check_in() && array() === last_payload()['plugins'], 'A site with no catalog plugins should explicitly report an empty inventory.' );
+check( '' === check_in_status()['failure'] && ! check_in_status()['duplicates'], 'A successful empty inventory clears stale warnings.' );
 
 for ( $i = 0; $i < 101; ++$i ) {
 	$wp->plugins[ 'example-' . $i . '/main.php' ] = plugin_headers( 'wp-example-' . $i, '1.0.0' );
@@ -266,6 +287,7 @@ $wp->main_site = true;
 run_hook( 'init' );
 check( 1 === count( $wp->events ) && clear_enrollment(), 'A reactivated plugin schedules reporting and can disconnect.' );
 check( array() === $wp->events && array() === get_enrollment(), 'Disconnect clears both the local credential and scheduled reports.' );
+check( false === get_option( CHECK_IN_STATUS ), 'Disconnect removes saved status.' );
 check( save_enrollment( $candidate ), 'Re-enrollment should succeed after disconnect.' );
 check( wp_next_scheduled( DAILY_HOOK ) >= time() + DAY_IN_SECONDS - 1, 'New enrollment already checked in and recurs tomorrow.' );
 

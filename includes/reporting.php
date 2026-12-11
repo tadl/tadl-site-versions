@@ -6,6 +6,7 @@ defined( 'ABSPATH' ) || exit;
 
 const CATALOG_URL       = 'https://wordpress.tools.tadl.org';
 const ENROLLMENT_OPTION = 'wp_site_versions_enrollment';
+const CHECK_IN_STATUS   = 'tadl_site_versions_check_in_status';
 const DAILY_HOOK        = 'wp_site_versions_daily_check_in';
 const CHECK_IN_HOOK     = 'wp_site_versions_check_in';
 
@@ -76,11 +77,17 @@ function save_enrollment( array $enrollment ): bool {
 
 function clear_enrollment(): bool {
 	delete_option( ENROLLMENT_OPTION );
+	delete_option( CHECK_IN_STATUS );
 	clear_scheduled_check_ins();
 	return false === get_option( ENROLLMENT_OPTION );
 }
 
-function installed_plugins(): array {
+function managed_slug( array $headers ): string {
+	$pattern = '/\A' . preg_quote( CATALOG_URL, '/' ) . '\/plugins\/([a-z0-9]+(?:-[a-z0-9]+)*)\z/';
+	return preg_match( $pattern, $headers['UpdateURI'] ?? '', $match ) && strlen( $match[1] ) <= 100 ? $match[1] : '';
+}
+
+function installed_plugins( array &$duplicates = array() ): array {
 	if ( ! function_exists( 'get_plugins' ) ) {
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 	}
@@ -88,16 +95,21 @@ function installed_plugins(): array {
 	wp_clean_plugins_cache( false );
 
 	$plugins = array();
-	$pattern = '/\A' . preg_quote( CATALOG_URL, '/' ) . '\/plugins\/([a-z0-9]+(?:-[a-z0-9]+)*)\z/';
+	$seen = array();
 	foreach ( get_plugins() as $file => $headers ) {
-		$update_uri = $headers['UpdateURI'] ?? '';
-		$version    = $headers['Version'] ?? '';
-		if ( ! preg_match( $pattern, $update_uri, $match ) || strlen( $match[1] ) > 100 ||
-			strlen( $version ) > 64 || ! preg_match( '/\A(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))*\z/', $version ) ) {
+		$slug = managed_slug( $headers );
+		if ( '' === $slug ) {
+			continue;
+		}
+		if ( isset( $seen[ $slug ] ) ) {
+			$duplicates[ $slug ] = $slug;
+		}
+		$seen[ $slug ] = true;
+		$version = $headers['Version'] ?? '';
+		if ( strlen( $version ) > 64 || ! preg_match( '/\A(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))*\z/', $version ) ) {
 			continue;
 		}
 
-		$slug    = $match[1];
 		$active  = is_plugin_active( $file );
 		$current = $plugins[ $slug ] ?? null;
 		// Prefer active copies, then the oldest version among otherwise equivalent copies.
@@ -112,15 +124,42 @@ function installed_plugins(): array {
 	return array_values( $plugins );
 }
 
+function check_in_status(): array {
+	return (array) get_option( CHECK_IN_STATUS, array() ) + array( 'success' => 0, 'failure' => '', 'duplicates' => array() );
+}
+
+function record_result( $result, array $duplicates, int $attempt = 0 ): void {
+	$failure = true === $result ? '' : $result->get_error_code();
+	if ( 'tadl_site_versions_retry' === $failure && $attempt >= 2 ) {
+		$failure = 'retries_exhausted';
+	}
+	// Store only the local result category and catalog slugs. Never retain paths or responses.
+	update_option( CHECK_IN_STATUS, array(
+		'success'    => true === $result ? time() : check_in_status()['success'],
+		'failure'    => $failure,
+		'duplicates' => array_slice( array_values( $duplicates ), 0, 100 ),
+	), false );
+}
+
 /** @return true|\WP_Error */
-function check_in( ?array $enrollment = null ) {
-	$enrollment = $enrollment ?? get_enrollment();
-	$host       = enrolled_host( $enrollment );
+function check_in( ?array $enrollment = null, int $attempt = 0, array &$duplicates = array() ) {
+	$record = $enrollment ?? get_enrollment();
+	$host = enrolled_host( $record );
 	if ( '' === $host ) {
 		return new \WP_Error( 'tadl_site_versions_not_enrolled', __( 'This WordPress hostname does not have a valid enrollment key.', 'wp-site-versions' ) );
 	}
 
-	$plugins = installed_plugins();
+	$duplicates = array();
+	$result = send_inventory( $host, $record['key'], installed_plugins( $duplicates ) );
+	// Testing a replacement key must not change the saved connection's status.
+	if ( null === $enrollment ) {
+		record_result( $result, $duplicates, $attempt );
+	}
+	return $result;
+}
+
+/** @return true|\WP_Error */
+function send_inventory( string $host, string $key, array $plugins ) {
 	if ( count( $plugins ) > 100 ) {
 		return new \WP_Error( 'tadl_site_versions_inventory_too_large', __( 'The catalog accepts up to 100 plugins in a check-in.', 'wp-site-versions' ) );
 	}
@@ -133,7 +172,7 @@ function check_in( ?array $enrollment = null ) {
 			'limit_response_size' => 1024,
 			'user-agent'          => 'TADL-WordPress-Site-Versions/1',
 			'headers'             => array(
-				'Authorization' => 'Bearer ' . $enrollment['key'],
+				'Authorization' => 'Bearer ' . $key,
 				'Content-Type'  => 'application/json',
 			),
 			'body'                => wp_json_encode( array( 'site_host' => $host, 'plugins' => $plugins ) ),
@@ -181,12 +220,36 @@ function schedule_post_upgrade_check_in( $upgrader, array $options ): void {
 	}
 }
 
+function managed_change( string $file ): bool {
+	return $file !== plugin_basename( dirname( __DIR__ ) . '/tadl-site-versions.php' ) &&
+		can_schedule_check_in() && '' !== managed_slug( get_plugins()[ $file ] ?? array() );
+}
+
+function schedule_activation_check_in( string $file ): void {
+	if ( managed_change( $file ) ) {
+		schedule_check_in( MINUTE_IN_SECONDS );
+	}
+}
+
+function schedule_deletion_check_in( string $file, ?bool $deleted = null ): void {
+	// Remember the header match only until WordPress reports the result.
+	static $managed = array();
+	if ( null === $deleted ) {
+		$managed[ $file ] = managed_change( $file );
+		return;
+	}
+	if ( $deleted && ! empty( $managed[ $file ] ) ) {
+		schedule_check_in( MINUTE_IN_SECONDS );
+	}
+	unset( $managed[ $file ] );
+}
+
 function run_scheduled_check_in( int $attempt = 0 ): void {
 	if ( using_legacy_connector() ) {
 		return;
 	}
 
-	$result = check_in();
+	$result = check_in( null, $attempt );
 	if ( is_wp_error( $result ) && 'tadl_site_versions_retry' === $result->get_error_code() && $attempt < 2 ) {
 		schedule_check_in( 15 * MINUTE_IN_SECONDS * ( $attempt + 1 ), $attempt + 1 );
 	}

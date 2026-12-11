@@ -82,10 +82,15 @@ function handle_enrollment_action(): void {
 				finish_enrollment_action( 'invalid_hostname' );
 			}
 			$enrollment = array( 'host' => $host, 'key' => $key );
-			if ( true !== check_in( $enrollment ) ) {
+			$duplicates = array();
+			if ( true !== check_in( $enrollment, 0, $duplicates ) ) {
 				finish_enrollment_action( 'check_in_failed' );
 			}
-			finish_enrollment_action( save_enrollment( $enrollment ) ? 'saved' : 'save_failed' );
+			if ( ! save_enrollment( $enrollment ) ) {
+				finish_enrollment_action( 'save_failed' );
+			}
+			record_result( true, $duplicates );
+			finish_enrollment_action( 'saved' );
 			break;
 		case 'check-in':
 			finish_enrollment_action( true === check_in() ? 'checked_in' : 'check_in_failed' );
@@ -125,6 +130,39 @@ function render_enrollment_notice(): void {
 	printf( '<div class="notice %s"><p>%s</p></div>', esc_attr( $style ), esc_html( $messages[ $status ] ) );
 }
 
+function render_check_in_status(): void {
+	$status = check_in_status();
+	$failures = array(
+		'tadl_site_versions_retry' => __( 'The last check-in could not reach the catalog or received a temporary error.', 'wp-site-versions' ),
+		'retries_exhausted' => __( 'Automatic retries failed. Check connectivity and try a manual check-in.', 'wp-site-versions' ),
+		'tadl_site_versions_rejected' => __( 'The catalog rejected the last check-in. Verify the enrollment key and hostname.', 'wp-site-versions' ),
+		'tadl_site_versions_inventory_too_large' => __( 'The inventory exceeds the 100-plugin reporting limit.', 'wp-site-versions' ),
+	);
+	?>
+	<p>
+		<?php if ( $status['success'] ) : ?>
+			<?php
+			/* translators: %s is a date and time in the site timezone. */
+			printf( esc_html__( 'Last successful check-in on %s.', 'wp-site-versions' ), esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $status['success'] ) ) );
+			?>
+		<?php else : ?>
+			<?php esc_html_e( 'No successful check-in recorded yet.', 'wp-site-versions' ); ?>
+		<?php endif; ?>
+	</p>
+	<?php if ( isset( $failures[ $status['failure'] ] ) ) : ?>
+		<div class="notice notice-error inline"><p><?php echo esc_html( $failures[ $status['failure'] ] ); ?></p></div>
+	<?php endif; ?>
+	<?php if ( $status['duplicates'] ) : ?>
+		<div class="notice notice-warning inline"><p>
+			<?php
+			/* translators: %s is a list of catalog slugs. */
+			printf( esc_html__( 'Multiple copies found for %s. Review the installed copies. The catalog receives only one version per plugin.', 'wp-site-versions' ), esc_html( implode( ', ', $status['duplicates'] ) ) );
+			?>
+		</p></div>
+	<?php endif; ?>
+	<?php
+}
+
 function render_settings(): void {
 	if ( ! can_manage_enrollment() ) {
 		wp_die( esc_html__( 'You do not have permission to manage TADL Site Versions.', 'wp-site-versions' ), '', array( 'response' => 403 ) );
@@ -156,6 +194,9 @@ function render_settings(): void {
 			}
 			?>
 		</p>
+		<?php if ( $enrollment && $host === ( $enrollment['host'] ?? null ) ) : ?>
+			<?php render_check_in_status(); ?>
+		<?php endif; ?>
 		<?php if ( using_legacy_connector() ) : ?>
 			<p><?php esc_html_e( 'An earlier must-use connector is installed. Remove it after confirming a successful check-in here.', 'wp-site-versions' ); ?></p>
 		<?php endif; ?>

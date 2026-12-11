@@ -19,6 +19,8 @@ If you previously installed the legacy catalog MU plugin, remove `wp-content/mu-
 
 ## Check the connection
 
+Settings shows the last successful check-in and warns about a rejected report or exhausted retries. If multiple copies share a catalog slug, review all installations. The catalog receives one version per slug, preferring active copies and then the oldest version. WordPress queues a single delayed report after activating, deactivating or successfully deleting managed plugins.
+
 Use **Check in now** in WordPress when you want an immediate report. Otherwise, WordPress sends a report daily and shortly after its plugin upgrader runs. If your host disables WP-Cron, keep a server task running due WordPress cron events. The catalog marks reports stale after 48 hours.
 
 The report contains your enrolled hostname and the installed versions and activation status of plugins with a TADL catalog `Update URI` header. On multisite, activation status reflects the main site and network-wide activation. The catalog compares each installed version with the latest published release. No Google Analytics or TADL Site Stats account is required.

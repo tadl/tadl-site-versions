@@ -29,6 +29,8 @@ namespace {
 	function wp_unslash( string $text ): string { return stripslashes( $text ); }
 	function is_multisite(): bool { return $GLOBALS['fixture_multisite']; }
 	function is_main_site(): bool { return $GLOBALS['fixture_main_site']; }
+	function wp_date( $format, $stamp ): string { return '2026-01-02 13:00'; }
+	function get_option( $name ): string { return 'Y-m-d'; }
 	function is_blog_admin(): bool { return $GLOBALS['fixture_blog_admin']; }
 	function current_user_can( string $capability ): bool { return $capability === $GLOBALS['fixture_capability']; }
 	function admin_url( string $path ): string { return 'https://library.example.org/wp-admin/' . $path; }
@@ -55,6 +57,10 @@ namespace TADL\SiteVersions\Plugin {
 	function site_hostname(): string { return 'library.example.org'; }
 	function get_enrollment(): array { return $GLOBALS['fixture_enrollment']; }
 	function using_legacy_connector(): bool { return $GLOBALS['fixture_legacy']; }
+	function record_result( $result, array $duplicates ): void {}
+	function check_in_status(): array {
+		return array( 'success' => 1, 'failure' => 'retries_exhausted', 'duplicates' => array( 'example-plugin' ) );
+	}
 	function valid_key( string $key ): bool { return 1 === preg_match( '/\Awpsv_[A-Za-z0-9_-]{43}\z/', $key ); }
 	function check_in( ?array $enrollment = null ) {
 		++$GLOBALS['fixture_check_ins'];
@@ -157,6 +163,7 @@ namespace {
 	expect_test( false === strpos( $html, $key ) && false === strpos( $html, $replacement ), 'Does not reveal credential values.' );
 	expect_test( false !== strpos( $html, 'type="password"' ) && false !== strpos( $html, 'library.example.org' ), 'Shows a password input and the canonical hostname.' );
 	expect_test( false !== strpos( $html, 'earlier must-use connector' ), 'Explains the transition from the previous connector.' );
+	expect_test( false !== strpos( $html, '2026-01-02 13:00' ) && false !== strpos( $html, 'Automatic retries failed' ) && false !== strpos( $html, 'Multiple copies found for example-plugin' ), 'Show sanitized check-in status and duplicate warnings.' );
 	expect_test( false !== strpos( $html, 'The check-in failed.' ) && false === get_transient( notice_key() ), 'Displays an opaque notice once.' );
 
 	$GLOBALS['fixture_accepts_check_in'] = true;
